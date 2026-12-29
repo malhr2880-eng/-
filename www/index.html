@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أداة تحسين ببجي والحساسية</title>
+    <style>
+        :root { --bg-color: #0f172a; --card-bg: #1e293b; --accent: #f59e0b; --accent-hover: #d97706; --text-main: #f8fafc; --text-muted: #94a3b8; --border-color: #334155; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 15px; line-height: 1.5; }
+        .container { max-width: 480px; margin: 0 auto; }
+        header { text-align: center; padding: 15px 0; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; }
+        header h1 { font-size: 1.4rem; color: var(--accent); }
+        header p { font-size: 0.85rem; color: var(--text-muted); }
+        .ad-slot { background: #020617; border: 1px dashed var(--border-color); border-radius: 8px; min-height: 60px; display: flex; align-items: center; justify-content: center; margin: 15px 0; overflow: hidden; text-align: center; font-size: 0.75rem; color: var(--text-muted); }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 15px; border: 1px solid var(--border-color); }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: bold; }
+        select, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 1rem; outline: none; }
+        select { background: var(--bg-color); color: var(--text-main); }
+        button { background: var(--accent); color: #000; font-weight: bold; border: none; cursor: pointer; transition: background 0.2s; margin-top: 8px; }
+        button:active { background: var(--accent-hover); }
+        .results { display: none; }
+        .section-title { color: var(--accent); font-size: 1rem; margin: 15px 0 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
+        .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+        .stat-val { font-weight: bold; color: #38bdf8; }
+        .tip-box { background: rgba(245, 158, 11, 0.1); border-right: 3px solid var(--accent); padding: 10px; font-size: 0.82rem; margin-top: 15px; border-radius: 4px; color: #fde68a; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>محسّن ببجي وضبط الحساسية</h1>
+        <p>إعدادات احترافية ثابتة بدون لاغ لجميع الأجهزة</p>
+    </header>
+    <div class="ad-slot" id="ad-top">
+        <script>
+          atOptions = { 'key' : '540bcb1e6a0ec3d88313bdf5dbb06de3', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org"></script>
+    </div>
+    <div class="card">
+        <div class="form-group">
+            <label for="deviceTier">اختر فئة جهازك ومعدل الإطارات:</label>
+            <select id="deviceTier">
+                <option value="low">جهاز ضعيف (20 - 30 فريم)</option>
+                <option value="mid">جهاز متوسط (40 - 60 فريم)</option>
+                <option value="high" selected>جهاز قوي (90 - 120 فريم)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="gyroMode">هل تستخدم الجيروسكوب (Gyroscope)؟</label>
+            <select id="gyroMode">
+                <option value="off">بدون جيروسكوب (تشغيل عادي)</option>
+                <option value="on">تفعيل الجيروسكوب بالكامل</option>
+            </select>
+        </div>
+        <button onclick="generateSettings()">عرض الإعدادات والحساسية المناسبة</button>
+    </div>
+    <div class="ad-slot" id="ad-middle">
+        <script data-cfasync="false" src="https://bauval.org"></script>
+    </div>
+    <div class="card results" id="resultsBox">
+        <div class="section-title">1. إعدادات الرسوميات المقترحة</div>
+        <div id="gfxOutput"></div>
+        <div class="section-title">2. حساسية الكاميرا (Camera)</div>
+        <div id="cameraOutput"></div>
+        <div class="section-title">3. حساسية التصويب (ADS - ثبات الإيم)</div>
+        <div id="adsOutput"></div>
+        <div id="gyroSection" style="display:none;">
+            <div class="section-title">4. حساسية الجيروسكوب (Gyroscope)</div>
+            <div id="gyroOutput"></div>
+        </div>
+        <div class="tip-box">
+            <strong>نصيحة سريعة:</strong> بعد إدخال الأرقام، جرّب سلاح M416 في ساحة التدريب. إذا ارتفع السلاح للأعلى ارفع قيمة ADS بمقدار 3%.
+        </div>
+    </div>
+    <div class="ad-slot" id="ad-bottom">
+        <script data-cfasync="false" src="https://bauval.org"></script>
+    </div>
+</div>
+<script>
+    const ADSTERRA_DIRECT_LINK = ""; 
+    let adOpened = false;
+    const presets = {
+        low: {
+            gfx: { "الجرافيك": "سلسة (Smooth)", "معدل الإطارات": "عالية (30 FPS)", "النمط": "ملون (Colorful)", "مضاد التشويش": "إغلاق (Disable)" },
+            camera: { "بدون منظار (TPP)": "135%", "نقطة حمراء (Red Dot)": "70%", "منظار 2x": "45%", "منظار 3x": "32%", "منظار 4x": "24%", "منظار 6x": "16%", "منظار 8x": "11%" },
+            ads: { "بدون منظار (TPP)": "130%", "نقطة حمراء (Red Dot)": "65%", "منظار 2x": "42%", "منظار 3x": "30%", "منظار 4x": "22%", "منظار 6x": "14%", "منظار 8x": "10%" },
+            gyro: { "بدون منظار / نقطة حمراء": "350%", "منظار 2x": "300%", "منظار 3x": "250%", "منظار 4x": "210%", "منظار 6x": "120%", "منظار 8x": "85%" }
+        },
+        mid: {
+            gfx: { "الجرافيك": "سلسة (Smooth)", "معدل الإطارات": "فائقة / قوية (40-60 FPS)", "النمط": "ملون (Colorful)", "مضاد التشويش": "إغلاق أو 2x" },
+            camera: { "بدون منظار (TPP)": "125%", "نقطة حمراء (Red Dot)": "62%", "منظار 2x": "40%", "منظار 3x": "28%", "منظار 4x": "21%", "منظار 6x": "14%", "منظار 8x": "10%" },
+            ads: { "بدون منظار (TPP)": "120%", "نقطة حمراء (Red Dot)": "58%", "منظار 2x": "38%", "منظار 3x": "26%", "منظار 4x": "19%", "منظار 6x": "12%", "منظار 8x": "9%" },
+            gyro: { "بدون منظار / نقطة حمراء": "330%", "منظار 2x": "280%", "منظار 3x": "230%", "منظار 4x": "190%", "منظار 6x": "105%", "منظار 8x": "75%" }
+        },
+        high: {
+            gfx: { "الجرافيك": "سلسة (Smooth)", "معدل الإطارات": "90 إطار في الثانية (90 FPS)", "النمط": "ملون (Colorful)", "مضاد التشويش": "2x أو 4x" },
+            camera: { "بدون منظار (TPP)": "120%", "نقطة حمراء (Red Dot)": "60%", "منظار 2x": "38%", "منظار 3x": "27%", "منظار 4x": "20%", "منظار 6x": "13%", "منظار 8x": "9%" },
+            ads: { "بدون منظار (TPP)": "115%", "نقطة حمراء (Red Dot)": "55%", "منظار 2x": "36%", "منظار 3x": "25%", "منظار 4x": "18%", "منظار 6x": "11%", "منظار 8x": "8%" },
+            gyro: { "بدون منظار / نقطة حمراء": "315%", "منظار 2x": "270%", "منظار 3x": "220%", "منظار 4x": "180%", "منظار 6x": "100%", "منظار 8x": "70%" }
+        }
+    };
+    function renderRows(dataObj, containerId) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        for (const [key, val] of Object.entries(dataObj)) {
+            container.innerHTML += `<div class="stat-row"><span>${key}</span><span class="stat-val">${val}</span></div>`;
+        }
+    }
+    function generateSettings() {
+        if (ADSTERRA_DIRECT_LINK !== "" && !adOpened) {
+            window.open(ADSTERRA_DIRECT_LINK, "_blank");
+            adOpened = true;
+        }
+        const tier = document.getElementById("deviceTier").value;
+        const gyro = document.getElementById("gyroMode").value;
+        const selected = presets[tier];
+        renderRows(selected.gfx, "gfxOutput");
+        renderRows(selected.camera, "cameraOutput");
+        renderRows(selected.ads, "adsOutput");
+        const gyroSection = document.getElementById("gyroSection");
+        if (gyro === "on") {
+            gyroSection.style.display = "block";
+            renderRows(selected.gyro, "gyroOutput");
+        } else {
+            gyroSection.style.display = "none";
+        }
+        const resultsBox = document.getElementById("resultsBox");
+        resultsBox.style.display = "block";
+        resultsBox.scrollIntoView({ behavior: "smooth" });
+    }
+</script>
+</body>
+</html>
